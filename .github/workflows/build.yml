@@ -1,0 +1,34 @@
+name: Build APK with Avatar
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build APK
+        run: |
+          mkdir -p www assets
+          cp index.html www/index.html
+          cp icon.png assets/icon.png
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          npx cap init "Pants Empire" "com.pantsempire.game" --web-dir www
+          npx cap add android
+          npx capacitor-assets generate --android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PantsEmpire-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
